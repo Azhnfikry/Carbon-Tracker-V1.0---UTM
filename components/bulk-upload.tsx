@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Upload, FileText, Loader2, CheckCircle, XCircle, Users, RefreshCw } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Upload, FileText, Loader2, CheckCircle, XCircle, Users, RefreshCw, Link2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { calculateCombinedFactorEmissions, calculateGasEmissionsByFactors, convertToFactorUnit } from "@/lib/emission-calculations";
 import { mergeEmissionFactorsWithLocalDefinitions } from "@/lib/emission-factor-sync";
@@ -54,9 +56,48 @@ export function BulkUpload({ user, onUploadSuccess }: BulkUploadProps) {
 	const [processingStatus, setProcessingStatus] = useState("");
 	const [isSyncing, setIsSyncing] = useState(false);
 	const [syncFileId, setSyncFileId] = useState<string | null>(null);
+	const [sheetSource, setSheetSource] = useState({ url: "", name: "", hasDefault: true, serviceAccountEmail: "" });
+	const [sheetLinkInput, setSheetLinkInput] = useState("");
+	const [isSavingSheet, setIsSavingSheet] = useState(false);
 	const fileInputRef = useRef<HTMLInputElement>(null);
 
 	const supabase = createClient();
+
+	// The user's own sync sheet; without one, sync uses the default sheet.
+	useEffect(() => {
+		if (!user) return;
+		fetch("/api/google-sheets/source", { credentials: "include" })
+			.then((response) => (response.ok ? response.json() : null))
+			.then((data) => {
+				if (!data) return;
+				setSheetSource(data);
+				setSheetLinkInput(data.url);
+			})
+			.catch((error) => console.error("Error loading Google Sheet link:", error));
+	}, [user]);
+
+	const saveSheetLink = async (url: string) => {
+		setIsSavingSheet(true);
+		setError("");
+		setSuccess("");
+		try {
+			const response = await fetch("/api/google-sheets/source", {
+				method: "PUT",
+				credentials: "include",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ url: url.trim() }),
+			});
+			const data = await response.json();
+			if (!response.ok) throw new Error(data.error || "Failed to save the Google Sheet link");
+			setSheetSource((current) => ({ ...current, url: data.url, name: data.name }));
+			setSheetLinkInput(data.url);
+			setSuccess(data.url ? `Google Sheet "${data.name}" saved. Sync will now use this sheet.` : "Google Sheet link removed.");
+		} catch (error) {
+			setError(error instanceof Error ? error.message : "Failed to save the Google Sheet link");
+		} finally {
+			setIsSavingSheet(false);
+		}
+	};
 
 	useEffect(() => {
 		const loadFacilityOptions = async () => {
@@ -697,33 +738,84 @@ export function BulkUpload({ user, onUploadSuccess }: BulkUploadProps) {
 					</CardTitle>
 				</CardHeader>
 				<CardContent className="space-y-4">
-					<div className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
-						<div className="space-y-1">
-							<p className="text-sm font-medium">Shared Google Sheet</p>
+					<div className="space-y-3 rounded-lg border p-4">
+						<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+							<div className="space-y-1">
+								<p className="text-sm font-medium">Shared Google Sheet</p>
+								<p className="text-xs text-muted-foreground">
+									Pull the latest entries from the data collection sheet that data owners fill in. Emission data and student
+									numbers are previewed before saving, and saving replaces the previous sync.
+								</p>
+							</div>
+							<Button
+								type="button"
+								variant="outline"
+								onClick={handleSheetSync}
+								disabled={isSyncing || isUploading || isProcessing || isSavingSheet || (!sheetSource.url && !sheetSource.hasDefault)}
+								className="shrink-0"
+							>
+								{isSyncing ? (
+									<>
+										<Loader2 className="h-4 w-4 animate-spin mr-2" />
+										Syncing...
+									</>
+								) : (
+									<>
+										<RefreshCw className="h-4 w-4 mr-2" />
+										Sync from Google Sheet
+									</>
+								)}
+							</Button>
+						</div>
+
+						<div className="space-y-2">
+							<Label htmlFor="sheet-link" className="text-xs">
+								Google Sheet link
+							</Label>
+							<div className="flex flex-col gap-2 sm:flex-row">
+								<Input
+									id="sheet-link"
+									value={sheetLinkInput}
+									onChange={(event) => setSheetLinkInput(event.target.value)}
+									placeholder="https://docs.google.com/spreadsheets/d/..."
+									disabled={isSavingSheet}
+								/>
+								<Button
+									type="button"
+									size="sm"
+									onClick={() => saveSheetLink(sheetLinkInput)}
+									disabled={isSavingSheet || isSyncing || sheetLinkInput.trim() === sheetSource.url}
+									className="shrink-0"
+								>
+									{isSavingSheet ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Link2 className="h-4 w-4 mr-2" />}
+									Save link
+								</Button>
+								{sheetSource.url && (
+									<Button
+										type="button"
+										size="sm"
+										variant="ghost"
+										onClick={() => saveSheetLink("")}
+										disabled={isSavingSheet || isSyncing}
+										className="shrink-0"
+									>
+										{sheetSource.hasDefault ? "Use default sheet" : "Remove link"}
+									</Button>
+								)}
+							</div>
 							<p className="text-xs text-muted-foreground">
-								Pull the latest entries from the data collection sheet that data owners fill in. Emission data and student
-								numbers are previewed before saving, and saving replaces the previous sync.
+								{sheetSource.url
+									? `Syncing from your sheet${sheetSource.name ? ` "${sheetSource.name}"` : ""}.`
+									: sheetSource.hasDefault
+										? "No link saved: syncing from the default data collection sheet."
+										: "No link saved yet: paste your data collection sheet link to enable sync."}
+								{sheetSource.serviceAccountEmail && (
+									<>
+										{" "}Share the sheet with <span className="font-mono">{sheetSource.serviceAccountEmail}</span> (Viewer) before saving.
+									</>
+								)}
 							</p>
 						</div>
-						<Button
-							type="button"
-							variant="outline"
-							onClick={handleSheetSync}
-							disabled={isSyncing || isUploading || isProcessing}
-							className="shrink-0"
-						>
-							{isSyncing ? (
-								<>
-									<Loader2 className="h-4 w-4 animate-spin mr-2" />
-									Syncing...
-								</>
-							) : (
-								<>
-									<RefreshCw className="h-4 w-4 mr-2" />
-									Sync from Google Sheet
-								</>
-							)}
-						</Button>
 					</div>
 
 					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

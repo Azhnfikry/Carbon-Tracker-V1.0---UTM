@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { downloadSharedWorkbook, WORKBOOK_MIME } from "@/lib/google-workbook";
+import { downloadSharedWorkbook, userSheetUrl, WORKBOOK_MIME } from "@/lib/google-workbook";
 
 export const runtime = "nodejs";
 
-// Downloads the shared data collection workbook as .xlsx so the browser can run it
+// Downloads the user's data collection workbook (or the default sheet) as .xlsx so the browser can run it
 // through the same extraction pipeline as a manual bulk upload.
 export async function GET() {
   try {
@@ -18,7 +18,7 @@ export async function GET() {
       return NextResponse.json({ error: "Please log in to sync from Google Sheets." }, { status: 401 });
     }
 
-    const workbook = await downloadSharedWorkbook();
+    const workbook = await downloadSharedWorkbook(await userSheetUrl(supabase, user.id));
 
     return new NextResponse(workbook.buffer, {
       headers: {

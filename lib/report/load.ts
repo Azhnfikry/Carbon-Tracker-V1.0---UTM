@@ -1,6 +1,6 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { mergeEmissionFactorsWithLocalDefinitions } from "@/lib/emission-factor-sync";
-import { downloadSharedWorkbook } from "@/lib/google-workbook";
+import { downloadSharedWorkbook, userSheetUrl } from "@/lib/google-workbook";
 import { buildReportContext } from "@/lib/report/build-context";
 import { formatDate } from "@/lib/report/format";
 import { parseMasterlistBuffer } from "@/lib/report/masterlist";
@@ -106,7 +106,7 @@ export async function loadReportData(supabase: SupabaseClient, user: User, year:
 
   let masterlist: MasterlistRow[] = [];
   try {
-    masterlist = parseMasterlistBuffer((await downloadSharedWorkbook()).buffer);
+    masterlist = parseMasterlistBuffer((await downloadSharedWorkbook(await userSheetUrl(supabase, user.id))).buffer);
     if (masterlist.length === 0) warnings.push('No "Masterlist" tab found in the data collection workbook.');
   } catch (error) {
     warnings.push(`Masterlist could not be read from Google Sheets: ${error instanceof Error ? error.message : String(error)}`);
