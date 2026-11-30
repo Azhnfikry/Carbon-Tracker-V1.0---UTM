@@ -61,6 +61,8 @@
   h2{ font-size:12pt; color:var(--charcoal); margin:7mm 0 2.5mm; font-weight:600; border-left:3pt solid var(--red); padding-left:3mm; }
   h3{ font-size:10pt; color:var(--maroon); margin:5mm 0 1.5mm; font-weight:600; }
   p{ margin:0 0 3mm; max-width:150mm; }
+  /* Body text is justified; hyphenation stops wide gaps between words. Cover and back keep their own alignment. */
+  .page:not(.cover):not(.back) p, .page:not(.cover):not(.back) li{ text-align:justify; hyphens:auto; -webkit-hyphens:auto; }
   .small{ font-size:8pt; color:var(--muted); }
   .note{ font-size:8pt; color:var(--muted); margin-top:-1mm; }
 
