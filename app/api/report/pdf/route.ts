@@ -21,7 +21,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Report is not ready for final export.", blockers }, { status: 409 });
     }
 
-    const pdf = await renderPdf(renderReportHtml(context, { mode }));
+    const pdf = await renderPdf(renderReportHtml(context, { mode, brand: data.brand }));
     const fileName = reportFileName(data.settings, data.year).replace(/\.pdf$/, mode === "draft" ? "_DRAFT.pdf" : ".pdf");
     return new NextResponse(Buffer.from(pdf), {
       headers: {

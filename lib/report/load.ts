@@ -1,6 +1,7 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { mergeEmissionFactorsWithLocalDefinitions } from "@/lib/emission-factor-sync";
 import { downloadSharedWorkbook, userSheetUrl } from "@/lib/google-workbook";
+import { sanitizeUserBrand, type UserBrand } from "@/lib/report/brand";
 import { buildReportContext } from "@/lib/report/build-context";
 import { formatDate } from "@/lib/report/format";
 import { parseMasterlistBuffer } from "@/lib/report/masterlist";
@@ -89,16 +90,30 @@ export interface ReportData {
   masterlist: MasterlistRow[];
   warnings: string[];
   saved: boolean;
+  brand: UserBrand | null; // null = built-in UTM template
+}
+
+// The user's saved report template, or null for the built-in one (also when the
+// report_brands migration has not been run).
+export async function loadUserBrand(supabase: SupabaseClient, userId: string): Promise<UserBrand | null> {
+  const { data, error } = await supabase.from("report_brands").select("brand").eq("user_id", userId).maybeSingle();
+  if (error || !data?.brand) return null;
+  try {
+    return sanitizeUserBrand(data.brand);
+  } catch {
+    return null;
+  }
 }
 
 export async function loadReportData(supabase: SupabaseClient, user: User, year: number): Promise<ReportData> {
   const warnings: string[] = [];
 
-  const [factors, company, profile, saved] = await Promise.all([
+  const [factors, company, profile, saved, brand] = await Promise.all([
     supabase.from("emission_factors").select("*"),
     supabase.from("company_info").select("*").eq("user_id", user.id).maybeSingle(),
     supabase.from("profiles").select("full_name, email").eq("id", user.id).maybeSingle(),
     supabase.from("inventory_reports").select("settings, narrative").eq("user_id", user.id).eq("reporting_year", year).maybeSingle(),
+    loadUserBrand(supabase, user.id),
   ]);
 
   if (factors.error) throw new Error(`Failed to load emission factors: ${factors.error.message}`);
@@ -134,6 +149,7 @@ export async function loadReportData(supabase: SupabaseClient, user: User, year:
     masterlist,
     warnings,
     saved: Boolean(saved.data),
+    brand,
   };
 }
 

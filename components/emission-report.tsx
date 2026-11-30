@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { YearSelect } from '@/components/year-select';
 import { InventoryReportPanel } from '@/components/inventory-report-panel';
+import { ReportTemplateEditor } from '@/components/report-template-editor';
 import {
   Bar,
   BarChart,
@@ -491,6 +492,8 @@ export function EmissionReport({ year = 'overall', years = [], onYearChange }: E
           {onYearChange && <YearSelect value={selectedYear || 'overall'} years={years} onChange={onYearChange} />}
         </div>
       </div>
+
+      <ReportTemplateEditor year={selectedYear} />
 
       <InventoryReportPanel year={selectedYear} />
 

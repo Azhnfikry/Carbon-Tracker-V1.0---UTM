@@ -24,7 +24,7 @@ export async function GET(request: Request) {
       if (mode === "final" && blockers.length > 0) {
         return NextResponse.json({ error: "Report is not ready for final export.", blockers }, { status: 409 });
       }
-      return new NextResponse(renderReportHtml(context, { mode }), {
+      return new NextResponse(renderReportHtml(context, { mode, brand: data.brand }), {
         headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
       });
     }
