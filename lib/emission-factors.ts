@@ -365,6 +365,73 @@ export const emissionFactors: EmissionFactor[] = [
     ref: "GHG Protocol 2025 Condensed Set",
     year: 2025
   },
+  // Factors for the PARC Sustainability Data Agent template (lib/extraction-templates.ts).
+  {
+    id: "29",
+    scope: "Scope 3",
+    section: "Water Supply",
+    type: "Water Supply (m3)",
+    units: "m3",
+    co2e: 0.1913,
+    unit: "m3",
+    ref: "UK DESNZ GHG Conversion Factors 2025 (condensed set) - Water supply",
+    year: 2025
+  },
+  {
+    id: "30",
+    scope: "Scope 3",
+    section: "Waste (Wastewater)",
+    type: "Wastewater Treatment (m3)",
+    units: "m3",
+    co2e: 0.17088,
+    unit: "m3",
+    ref: "UK DESNZ GHG Conversion Factors 2025 (condensed set) - Water treatment",
+    year: 2025
+  },
+  {
+    id: "31",
+    scope: "Scope 3",
+    section: "Waste (Solid)",
+    type: "General Waste (Landfill)",
+    units: "Kg",
+    co2e: 0.5205327,
+    unit: "Kg",
+    ref: "UK DESNZ GHG Conversion Factors 2025 (condensed set) - Commercial and industrial waste, landfill (520.5327 kg CO2e/tonne)",
+    year: 2025
+  },
+  {
+    id: "32",
+    scope: "Scope 3",
+    section: "Waste (Solid)",
+    type: "Recyclables (Recycling)",
+    units: "Kg",
+    co2e: 0.00468568,
+    unit: "Kg",
+    ref: "UK DESNZ GHG Conversion Factors 2025 (condensed set) - Recycling, open/closed loop (4.68568 kg CO2e/tonne)",
+    year: 2025
+  },
+  {
+    id: "33",
+    scope: "Scope 3",
+    section: "Waste (Solid)",
+    type: "Green Waste (Composting)",
+    units: "Kg",
+    co2e: 0.00898311,
+    unit: "Kg",
+    ref: "UK DESNZ GHG Conversion Factors 2025 (condensed set) - Organic: garden waste, composting (8.98311 kg CO2e/tonne)",
+    year: 2025
+  },
+  {
+    id: "34",
+    scope: "Scope 3",
+    section: "Downstream Leased Assets",
+    type: "LPG - Tenants (kg)",
+    units: "kg",
+    co2e: 2.93936095,
+    unit: "kg",
+    ref: "UK DESNZ GHG Conversion Factors 2025 (condensed set) - LPG (2,939.36 kg CO2e/tonne)",
+    year: 2025
+  },
   {
     id: "25",
     scope: "Offset",

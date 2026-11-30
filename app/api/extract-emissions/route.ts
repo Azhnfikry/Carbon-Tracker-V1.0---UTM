@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as XLSX from "xlsx";
+import { extractParcMonthlyActivity } from "@/lib/extraction-templates";
 
 // Dynamic imports for optional dependencies
 let pdfParse: any;
@@ -358,7 +359,14 @@ async function extractFromExcel(buffer: Uint8Array): Promise<ExtractedEmissionDa
     const workbook = XLSX.read(buffer, { type: "array" });
     
     console.log("Excel workbook sheets:", workbook.SheetNames);
-    
+
+    // Known templates are read by their own layout.
+    const templateEmissions = extractParcMonthlyActivity(workbook);
+    if (templateEmissions) {
+      console.log(`PARC Sustainability Data Agent template: ${templateEmissions.length} monthly records`);
+      return templateEmissions;
+    }
+
     const emissions: ExtractedEmissionData[] = [];
 
     // Process multiple sheets - skip info sheets and process data sheets
